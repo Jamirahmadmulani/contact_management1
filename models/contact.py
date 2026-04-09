@@ -1,4 +1,4 @@
-from config.db import db  # <- import db from config, not app
+from config.db import db  
 
 class Contact(db.Model):
     __tablename__ = 'contacts'

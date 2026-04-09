@@ -1,15 +1,49 @@
 from flask import Blueprint, render_template, request, redirect, url_for
 from models.contact import Contact
 from config.db import db
+from sqlalchemy import or_
 
 def create_blueprint():
     contact_bp = Blueprint('contact', __name__)
 
     @contact_bp.route('/')
     def index():
-        contacts = Contact.query.all()
-        return render_template('index.html', contacts=contacts)
+        
+        page = int(request.args.get("page", 1))
+        size = int(request.args.get("size", 5))
+        search = request.args.get("search", "")
 
+        
+        query = Contact.query
+
+        
+        if search:
+            query = query.filter(
+                or_(
+                    Contact.first_name.ilike(f"%{search}%"),
+                    Contact.last_name.ilike(f"%{search}%"),
+                    Contact.email.ilike(f"%{search}%"),
+                    Contact.phone.like(f"%{search}%"),
+                    Contact.address.ilike(f"%{search}%")
+                )
+            )
+
+        total_records = query.count()
+
+        
+        offset = (page - 1) * size
+
+        
+        contacts = query.limit(size).offset(offset).all()
+
+        return render_template(
+            'index.html',
+            contacts=contacts,
+            page=page,
+            size=size,
+            total_records=total_records,
+            search=search
+        )
     @contact_bp.route('/add', methods=['GET', 'POST'])
     def add_contact():
         if request.method == 'POST':
